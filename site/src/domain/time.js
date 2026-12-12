@@ -39,3 +39,12 @@ export function isSameLocalDay(seconds, date) {
     at.getDate() === date.getDate()
   );
 }
+
+/**
+ * Unix seconds at a whole hour of a local calendar day.
+ *
+ * Built from the calendar rather than by adding hours to midnight, so on a
+ * daylight-saving day "6 AM" lands where the clock on the wall said 6 AM.
+ */
+export const atLocalHour = (date, hour) =>
+  toSeconds(new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour));

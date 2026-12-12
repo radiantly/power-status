@@ -1,6 +1,19 @@
-/** Turns a derived day cell into the sentences shown in tooltips and to screen readers. */
+/**
+ * Turns derived days into the words shown for them: the uptime strip's tooltips
+ * and labels, and the outage log's headings, time ranges and durations.
+ */
 
-import { formatDateTime, formatDay, formatDuration, formatTimestamp } from "./format.js";
+import {
+  formatDateTime,
+  formatDay,
+  formatDuration,
+  formatLongDay,
+  formatLongMonthDay,
+  formatMonthDay,
+  formatTimestamp,
+  formatWeekday,
+  formatWeekdayTime,
+} from "./format.js";
 import { DayStatus } from "./status.js";
 import { isSameLocalDay } from "./time.js";
 
@@ -59,3 +72,79 @@ export const describeDayLabel = (cell) => {
   const { title, summary, details } = describeDay(cell);
   return [title, summary, ...details].join(", ");
 };
+
+/**
+ * An outage-log day, named the way someone would say it: "Today",
+ * "Yesterday", a weekday while that is unambiguous, and a date after that. The
+ * subtitle supplies whatever the title left out.
+ *
+ * Each comes in two lengths, `short` and `long`, for the caller to choose
+ * between by the room it has: a date spells its weekday and month out where it
+ * can ("Thursday, November 13") and abbreviates them where it cannot ("Thu,
+ * Nov 13"). Words with nothing to abbreviate are the same at both.
+ */
+export function describeLogDay(day) {
+  const same = (text) => ({ short: text, long: text });
+  const date = { short: formatDay(day.date), long: formatLongDay(day.date) };
+
+  if (day.age === 0) return { title: same("Today"), subtitle: date };
+  if (day.age === 1) return { title: same("Yesterday"), subtitle: date };
+  if (day.age < 7) {
+    return {
+      title: same(formatWeekday(day.date)),
+      subtitle: { short: formatMonthDay(day.date), long: formatLongMonthDay(day.date) },
+    };
+  }
+  return { title: date, subtitle: same(`${day.age} days ago`) };
+}
+
+/** Within this, a weekday names one day unambiguously either side of another. */
+const WEEKDAY_REACH_SECONDS = 6 * 24 * 60 * 60;
+
+/**
+ * An endpoint of a row, read from the day it is listed under. On that day the
+ * time alone is enough; off it, the time needs its day, which is a weekday
+ * while that is unambiguous -- almost always, since what crosses midnight is
+ * usually an outage that began late the night before.
+ */
+function rowStamp(seconds, day) {
+  if (isSameLocalDay(seconds, day.date)) return formatTimestamp(seconds);
+  return Math.abs(seconds - day.start) < WEEKDAY_REACH_SECONDS
+    ? formatWeekdayTime(seconds)
+    : formatDateTime(seconds);
+}
+
+/**
+ * When something on a day began and ended, for anything shaped `{ start, end,
+ * ongoing }` -- a row, or a highlight on the day's timeline -- so the two
+ * always word the same outage the same way.
+ */
+export const describeSpanStart = (span, day) => rowStamp(span.start, day);
+
+export const describeSpanEnd = (span, day) => (span.ongoing ? "now" : rowStamp(span.end, day));
+
+/** "11:52 PM – Thu 12:32 AM", or "2:20 PM – now" while it is still open. */
+export const describeRowSpan = (row, day) =>
+  `${describeSpanStart(row, day)} – ${describeSpanEnd(row, day)}`;
+
+/**
+ * How long a row lasted: the figure, and the word that qualifies it, if any.
+ *
+ * A clipped span is a floor rather than a measurement, so it is marked. An open
+ * one is still climbing, and says "so far". One that runs off either end of the
+ * day it is listed under is a "total" -- the day's own strip shows only its
+ * share, and the word stops the two figures reading as a contradiction.
+ *
+ * The two words are not equally needed, so the qualifier comes back apart from
+ * the figure with `essential` saying which it is. "So far" is the only thing
+ * telling the reader the figure is not final. "Total" only clarifies: the span
+ * beside it already names the other day, so where room is short it can go.
+ */
+export function describeRowDuration(row, day) {
+  const figure = `${row.clipped ? "≥" : ""}${formatDuration(row.seconds)}`;
+  if (row.ongoing) return { figure, qualifier: "so far", essential: true };
+  if (row.start < day.start || row.end > day.end) {
+    return { figure, qualifier: "total", essential: false };
+  }
+  return { figure, qualifier: null, essential: false };
+}

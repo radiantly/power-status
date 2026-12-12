@@ -100,7 +100,7 @@ export default function StatusPage() {
       footer={
         <div className="mt-8 space-y-4">
           <Legend />
-          <RecentOutages outages={view.recent} onSave={admin.unlocked ? save : undefined} />
+          <RecentOutages days={view.recentDays} onSave={admin.unlocked ? save : undefined} />
           {view.lastUpdate != null && (
             <p className="text-xs text-muted">
               Last updated{" "}

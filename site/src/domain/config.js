@@ -27,6 +27,17 @@ export const MONITORS = {
  */
 export const SHOWN_MONITORS = ["internet", "power", "backup"];
 
+/**
+ * The monitors the outage log lists, in the order a day's summary names them.
+ *
+ * Narrower than SHOWN_MONITORS on purpose: the log reads as a record of the
+ * outages a person living with them would notice, and a missed backup is not
+ * one of those -- its card already says when one failed. Only ever a subset:
+ * a monitor listed here but not shown is left out of the log too, so a row
+ * never appears with no card above it.
+ */
+export const OUTAGE_LOG_MONITORS = ["internet", "power"];
+
 /** Days of history shown and aggregated over. */
 export const DAY_COUNT = 90;
 

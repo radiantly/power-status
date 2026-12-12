@@ -18,7 +18,45 @@ const DATE_TIME_LABEL = new Intl.DateTimeFormat(undefined, {
   minute: "2-digit",
 });
 
+const LONG_DAY_LABEL = new Intl.DateTimeFormat(undefined, {
+  weekday: "long",
+  month: "long",
+  day: "numeric",
+});
+
+const LONG_MONTH_DAY_LABEL = new Intl.DateTimeFormat(undefined, { month: "long", day: "numeric" });
+
+const WEEKDAY_LABEL = new Intl.DateTimeFormat(undefined, { weekday: "long" });
+
+const MONTH_DAY_LABEL = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+
+const WEEKDAY_TIME_LABEL = new Intl.DateTimeFormat(undefined, {
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const HOUR_LABEL = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
+
 export const formatDay = (date) => DAY_LABEL.format(date);
+
+/** "Thursday, November 13": formatDay spelled out in full, where there is room. */
+export const formatLongDay = (date) => LONG_DAY_LABEL.format(date);
+
+/** "Thursday". */
+export const formatWeekday = (date) => WEEKDAY_LABEL.format(date);
+
+/** "Dec 10". */
+export const formatMonthDay = (date) => MONTH_DAY_LABEL.format(date);
+
+/** "December 10": formatMonthDay spelled out in full, where there is room. */
+export const formatLongMonthDay = (date) => LONG_MONTH_DAY_LABEL.format(date);
+
+/** "Wed 11:52 PM": a moment on a nearby day, named by its weekday. */
+export const formatWeekdayTime = (seconds) => WEEKDAY_TIME_LABEL.format(new Date(seconds * 1000));
+
+/** "6 AM": a timeline's axis label. */
+export const formatHour = (seconds) => HOUR_LABEL.format(new Date(seconds * 1000));
 
 export const formatTimestamp = (seconds) => TIME_LABEL.format(new Date(seconds * 1000));
 
@@ -73,24 +111,3 @@ const LIST_LABEL = new Intl.ListFormat(undefined, {
 });
 
 export const formatList = (items) => LIST_LABEL.format(items);
-
-/**
- * Fixed-width stamp for the outage list: "Aug 29, 03:11".
- *
- * The locale is pinned deliberately. This column is rendered monospaced and
- * read as a table, so every row must occupy the same width -- a locale that
- * switched to 12-hour time or a different field order would ragged the column.
- * Prose dates elsewhere still follow the viewer's locale via formatDateTime.
- */
-const STAMP_DATE_TIME = new Intl.DateTimeFormat("en-US", {
-  day: "2-digit",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
-
-export function formatStamp(seconds) {
-  const at = new Date(seconds * 1000);
-  return STAMP_DATE_TIME.format(at);
-}

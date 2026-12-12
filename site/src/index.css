@@ -64,6 +64,76 @@ body {
 }
 
 /*
+ * A mark on an outage day's timeline: placed and sized as fractions of the
+ * day, `--at` from its start and `--span` across, so the component hands over
+ * plain numbers and the stylesheet turns them into a position.
+ */
+@utility timeline-mark {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  width: calc(var(--span, 0) * 100%);
+}
+
+/*
+ * A label naming a moment on a timeline's axis: centred on the moment, as an
+ * hour is on its tick, and pulled in only as far as it would otherwise hang
+ * off either end. `--at` is the moment's place along the axis, from 0 to 1.
+ *
+ * Nothing is measured. The axis is an inline-size container, so inside
+ * `translate` a `cqw` is a hundredth of the axis's width while `%` is the
+ * label's own: the clamp keeps the label's left edge at or after the axis's
+ * start, and its right edge at or before the axis's end. At 0 and 1 that is
+ * left- and right-aligned, which is how the end hours sit.
+ */
+@utility axis-label {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  translate: clamp(calc(var(--at) * -100cqw), -50%, calc((1 - var(--at)) * 100cqw - 100%));
+}
+
+/*
+ * A backdrop for text laid over other text: the card's own colour behind it,
+ * running on past either side and fading out, so whatever it lands on is
+ * covered under the text and eases back in beyond it rather than being cut off
+ * at a hard edge. Drawn outside the element's box, so it changes nothing about
+ * where the element sits; the element must be positioned.
+ */
+@utility text-backdrop {
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0 -12px;
+    z-index: -1;
+    background: linear-gradient(
+      to right,
+      transparent,
+      var(--color-surface) 10px,
+      var(--color-surface) calc(100% - 10px),
+      transparent
+    );
+  }
+}
+
+/*
+ * Pages scroll smoothly when the page moves them -- an outage day's timeline
+ * bringing a row into view.
+ */
+html {
+  scroll-behavior: smooth;
+}
+
+/*
+ * The stretch of today that has not happened yet, on an outage day's timeline.
+ * Drawn in the divider colour so it reads as "not yet" rather than as any of
+ * the states a stretch of the day can be in.
+ */
+@utility bg-hatch {
+  background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--color-line) 4px 5px);
+}
+
+/*
  * The uptime strip's pixel geometry, and the page width derived from it.
  *
  * A strip is DAY_COUNT bars of exactly --bar-w, so the column holding it is

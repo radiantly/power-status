@@ -27,6 +27,10 @@ cd site
 npm ci
 npm run build
 
+# For development, use
+# npm run dev
+# API_URL=https://status.example.com npm run dev # custom backend url
+
 systemctl restart caddy
 ```
 
