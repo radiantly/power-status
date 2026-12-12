@@ -1,4 +1,4 @@
-:80 {
+localhost {
 	root * /opt/power-status/site/dist
 	file_server
 	reverse_proxy /api/* localhost:3000
