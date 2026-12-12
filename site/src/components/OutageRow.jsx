@@ -2,7 +2,6 @@ import { FiEdit2 } from "react-icons/fi";
 
 import { describeRowDuration, describeRowSpan } from "../domain/describe.js";
 import { formatIso } from "../domain/format.js";
-import { rowHighlight } from "../domain/status.js";
 import OutageEditor from "./OutageEditor.jsx";
 import { OUTAGE_LABEL, outagePaint } from "./outagePalette.js";
 import Pill from "./Pill.jsx";
@@ -23,8 +22,8 @@ export const TRAILING_SLOT = "flex w-6 flex-none justify-end";
  * One row of a day in the outage log: when and for how long on the first line,
  * what on the second, the note under that, and the pill to the right.
  *
- * `highlighted` is the day's timeline pointing at this row; `onHover` is the
- * row pointing back, with the row's highlight -- see rowHighlight. `ref` reaches
+ * `highlighted` is the row lit, from the timeline or by itself; `onHover` is the
+ * pointer arriving on it. `ref` reaches
  * the row's element, so the day can bring it into view when its stretch of the
  * timeline is clicked.
  *
@@ -52,8 +51,7 @@ export default function OutageRow({
   return (
     <li
       ref={ref}
-      onPointerEnter={() => onHover(rowHighlight(row))}
-      onPointerLeave={() => onHover(null)}
+      onPointerEnter={onHover}
       // An attribute rather than a class, so the list can read it too: see the
       // corners OutageDay squares off between neighbouring lit rows.
       data-highlighted={highlighted || undefined}

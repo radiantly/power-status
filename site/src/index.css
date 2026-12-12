@@ -64,6 +64,30 @@ body {
 }
 
 /*
+ * Hover feedback on this page fades in and out, and moves without a fade. An
+ * element given `fade` shows while it has `data-active`, and without it fades
+ * out and is then hidden outright -- out of the accessibility tree, and not in
+ * the way. It fades in as it first appears, too. Only opacity and visibility
+ * are transitioned, so carrying it to the next thing pointed at -- a new place,
+ * size or text -- is instant.
+ */
+@utility fade {
+  transition-property: opacity, visibility;
+  transition-behavior: allow-discrete;
+  transition-duration: var(--default-transition-duration);
+  transition-timing-function: var(--default-transition-timing-function);
+
+  &:not([data-active]) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/*
  * A mark on an outage day's timeline: placed and sized as fractions of the
  * day, `--at` from its start and `--span` across, so the component hands over
  * plain numbers and the stylesheet turns them into a position.
@@ -75,9 +99,10 @@ body {
 }
 
 /*
- * A label naming a moment on a timeline's axis: centred on the moment, as an
- * hour is on its tick, and pulled in only as far as it would otherwise hang
- * off either end. `--at` is the moment's place along the axis, from 0 to 1.
+ * A label naming a moment on a timeline's axis -- an outage day's times, or an
+ * uptime strip's tooltip: centred on the moment, as an hour is on its tick, and
+ * pulled in only as far as it would otherwise hang off either end. `--at` is
+ * the moment's place along the axis, from 0 to 1.
  *
  * Nothing is measured. The axis is an inline-size container, so inside
  * `translate` a `cqw` is a hundredth of the axis's width while `%` is the

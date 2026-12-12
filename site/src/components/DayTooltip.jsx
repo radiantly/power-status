@@ -1,5 +1,3 @@
-import { useLayoutEffect, useRef, useState } from "react";
-
 import { describeDay } from "../domain/describe.js";
 
 /**
@@ -10,28 +8,20 @@ import { describeDay } from "../domain/describe.js";
  * under the fingertip, and everything worth reading sits within a thumb's width
  * of it.
  *
- * How far it may slide depends on the tooltip's own width, which varies with
- * content -- a day with a note wraps to the full cap, a bare one is half that.
- * So the bound is measured rather than assumed, and handed to clamp() in
- * pixels; the centre stays a percentage, which resolves against the strip and
- * saves measuring that too. Measuring in a layout effect keeps the unclamped
- * first position off-screen, since it is corrected before paint.
+ * How far it may slide depends on its own width, which varies with content --
+ * a day with a note wraps to the full cap, a bare one is half that. Nothing is
+ * measured for it: `axis-label` clamps by the tooltip's own width against the
+ * strip, which UptimeBar makes the container.
  */
-export default function DayTooltip({ cell, position }) {
+export default function DayTooltip({ cell, position, active }) {
   const { title, summary, details, notes } = describeDay(cell);
-  const ref = useRef(null);
-  const [half, setHalf] = useState(0);
-
-  useLayoutEffect(() => {
-    if (ref.current) setHalf(ref.current.offsetWidth / 2);
-  }, [cell]);
 
   return (
     <div
-      ref={ref}
       role="tooltip"
-      style={{ left: `clamp(${half}px, ${position * 100}%, calc(100% - ${half}px))` }}
-      className="pointer-events-none absolute top-full mt-2 coarse:top-auto coarse:bottom-full coarse:mt-0 coarse:mb-2 z-10 w-max max-w-[min(18rem,100%)] -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-lg"
+      data-active={active}
+      style={{ "--at": position }}
+      className="axis-label fade pointer-events-none top-full mt-2 coarse:top-auto coarse:bottom-full coarse:mt-0 coarse:mb-2 z-10 w-max max-w-[min(18rem,100%)] rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-lg"
     >
       <p className="font-medium text-ink">{title}</p>
       <p className="mt-0.5 text-muted">{summary}</p>

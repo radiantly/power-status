@@ -40,6 +40,14 @@ const HOUR_LABEL = new Intl.DateTimeFormat(undefined, { hour: "numeric" });
 
 export const formatDay = (date) => DAY_LABEL.format(date);
 
+/** "2026-12-10": a local calendar day, for addresses rather than for reading. */
+export const formatDateKey = (date) =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+
 /** "Thursday, November 13": formatDay spelled out in full, where there is room. */
 export const formatLongDay = (date) => LONG_DAY_LABEL.format(date);
 

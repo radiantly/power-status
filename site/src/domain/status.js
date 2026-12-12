@@ -470,13 +470,32 @@ export function buildView(
         outageEnd(outage, now) > windowStart,
     )
     .map((outage) => buildOutageEntry(outage, humanizeId(outage.monitor_id), windowStart, now));
+  const recentDays = buildOutageDays(entries, days, now, listed);
 
   return {
-    monitors,
+    monitors: markLogged(monitors, recentDays),
     overall: overallSummary(monitors),
-    recentDays: buildOutageDays(entries, days, now, listed),
+    recentDays,
     lastUpdate: lastReport(monitors),
   };
+}
+
+/**
+ * Marks each of a monitor's day cells `logged` when the outage log has that day
+ * and names the monitor in it -- the days an uptime bar can lead to. A day the
+ * log leaves out, or one it keeps for another monitor's outages, is not.
+ */
+function markLogged(monitors, recentDays) {
+  const logged = new Set(
+    recentDays.flatMap((day) => day.summary.map((summary) => `${summary.monitorId}:${day.start}`)),
+  );
+  return monitors.map((monitor) => ({
+    ...monitor,
+    days: monitor.days.map((cell) => ({
+      ...cell,
+      logged: logged.has(`${monitor.id}:${cell.start}`),
+    })),
+  }));
 }
 
 /**
@@ -567,7 +586,7 @@ export function toRows(entries, { collapse = true } = {}) {
  * Highlights: what a day's timeline draws over itself while a stretch of it, or
  * a row beneath it, is pointed at.
  *
- * `spans` are the exact extents to mark within the day, each keyed for drawing.
+ * `spans` are the exact extents to mark within the day.
  * `start`, `end` and `ongoing` are when the highlighted outages really began
  * and ended -- the shape a row has, so a highlight is worded as a row is.
  * `keys` are the outages behind it, which is how the rows know to light up.
@@ -581,7 +600,7 @@ export function toRows(entries, { collapse = true } = {}) {
 export function rowHighlight(row) {
   return {
     keys: row.items.map((item) => item.key),
-    spans: row.items.map((item) => ({ key: item.key, start: item.dayStart, end: item.dayEnd })),
+    spans: row.items.map((item) => ({ start: item.dayStart, end: item.dayEnd })),
     start: row.start,
     end: row.end,
     ongoing: row.ongoing,
@@ -600,7 +619,7 @@ export function stretchHighlight(stretch, day) {
 
   return {
     keys: stretch.keys,
-    spans: [{ key: stretch.start, start: stretch.start, end: stretch.end }],
+    spans: [{ start: stretch.start, end: stretch.end }],
     start:
       stretch.start > day.start ? stretch.start : Math.min(...behind.map((entry) => entry.start)),
     end: runsOn ? Math.max(...behind.map((entry) => entry.end)) : stretch.end,
