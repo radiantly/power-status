@@ -47,6 +47,26 @@ function Lengths({ text }) {
 }
 
 /**
+ * Content that opens and closes by sliding (`reveal`). While closed it is
+ * inert: nothing in it can be focused, pointed at or read out, though it is
+ * still there to slide shut. `appear` slides it open as it first appears too.
+ */
+function Reveal({ open, appear, id, children }) {
+  return (
+    <div
+      id={id}
+      data-open={open || undefined}
+      data-appear={appear || undefined}
+      inert={!open}
+      className="reveal"
+    >
+      {/* The part that shrinks, unpadded: padding would hold it open. */}
+      <div>{children}</div>
+    </div>
+  );
+}
+
+/**
  * One day of the outage log: a header that summarises it, which opens onto the
  * day's timeline and its rows.
  *
@@ -78,6 +98,14 @@ export default function OutageDay({ day, open, onToggle, onSave, editingKey, onE
   const { title, subtitle } = describeLogDay(day);
   const rows = toRows(day.entries, { collapse: !onSave });
   const rowHighlights = rows.map((row) => ({ key: row.key, highlight: rowHighlight(row) }));
+
+  // A day's content is built the first time it opens and kept from then on, so
+  // it can slide shut as well as open. A day never opened builds nothing. A day
+  // open as it first renders -- by default, or by a link the page was loaded
+  // with -- is shown open rather than sliding open as the page loads.
+  const [opened, setOpened] = useState(open);
+  if (open && !opened) setOpened(true);
+  const [openAtFirst] = useState(open);
 
   // `next` is `{ from: "strip" | "row", highlight, row? }`, or null.
   const point = (next) => {
@@ -112,6 +140,8 @@ export default function OutageDay({ day, open, onToggle, onSave, editingKey, onE
     could not otherwise know where to stick. The block inherits the section's
     background, so it covers what passes under it in whichever shade the
     section is in, transition included.
+
+    The timeline and the rows slide open and shut together (see Reveal).
 
     The header is two layouts over one grid, placed by area. Narrow: the day
     and the chevron share the first line and the pills wrap on a line below, so
@@ -162,23 +192,26 @@ export default function OutageDay({ day, open, onToggle, onSave, editingKey, onE
           </button>
         </h3>
 
-        {open && (
-          <div className="px-[var(--card-pad)] pt-1 pb-3">
-            <DayTimeline
-              day={day}
-              pointed={pointing?.from === "strip" ? pointing.highlight : null}
-              rows={rowHighlights}
-              activeRow={pointing?.from === "row" ? pointing.row : null}
-              onPoint={(highlight) => point(highlight && { from: "strip", highlight })}
-              onSelect={revealRow}
-            />
-          </div>
+        {opened && (
+          <Reveal open={open} appear={!openAtFirst}>
+            <div className="px-[var(--card-pad)] pt-1 pb-3">
+              <DayTimeline
+                day={day}
+                pointed={pointing?.from === "strip" ? pointing.highlight : null}
+                rows={rowHighlights}
+                activeRow={pointing?.from === "row" ? pointing.row : null}
+                onPoint={(highlight) => point(highlight && { from: "strip", highlight })}
+                onSelect={revealRow}
+              />
+            </div>
+          </Reveal>
         )}
       </div>
 
-      {open && (
-        <div id={panelId} className="px-[var(--card-pad)] pb-4">
-          {/*
+      {opened && (
+        <Reveal open={open} appear={!openAtFirst} id={panelId}>
+          <div className="px-[var(--card-pad)] pb-4">
+            {/*
             Rows lit together read as one block: where two lit rows meet, the
             corners between them are squared off, so the shading runs straight
             through. Only the corners that meet -- a run keeps its rounded top
@@ -187,29 +220,30 @@ export default function OutageDay({ day, open, onToggle, onSave, editingKey, onE
             A row points as the pointer enters it, and the list clears that as
             the pointer leaves it.
           */}
-          <ul
-            data-swapping={swapping || undefined}
-            className="data-swapping:[&>li]:transition-none [&>[data-highlighted]:has(+[data-highlighted])]:rounded-b-none [&>[data-highlighted]+[data-highlighted]]:rounded-t-none"
-            onPointerLeave={() => point(null)}
-          >
-            {rows.map((row) => (
-              <OutageRow
-                key={row.key}
-                ref={(element) => {
-                  rowElements.current.set(row.key, element);
-                  return () => rowElements.current.delete(row.key);
-                }}
-                row={row}
-                day={day}
-                highlighted={row.items.some((item) => lit.includes(item.key))}
-                onHover={() => point({ from: "row", highlight: rowHighlight(row), row: row.key })}
-                onSave={onSave}
-                editing={editingKey === row.key}
-                onEditingChange={(editing) => onEditingChange(editing ? row.key : null)}
-              />
-            ))}
-          </ul>
-        </div>
+            <ul
+              data-swapping={swapping || undefined}
+              className="data-swapping:[&>li]:transition-none [&>[data-highlighted]:has(+[data-highlighted])]:rounded-b-none [&>[data-highlighted]+[data-highlighted]]:rounded-t-none"
+              onPointerLeave={() => point(null)}
+            >
+              {rows.map((row) => (
+                <OutageRow
+                  key={row.key}
+                  ref={(element) => {
+                    rowElements.current.set(row.key, element);
+                    return () => rowElements.current.delete(row.key);
+                  }}
+                  row={row}
+                  day={day}
+                  highlighted={row.items.some((item) => lit.includes(item.key))}
+                  onHover={() => point({ from: "row", highlight: rowHighlight(row), row: row.key })}
+                  onSave={onSave}
+                  editing={editingKey === row.key}
+                  onEditingChange={(editing) => onEditingChange(editing ? row.key : null)}
+                />
+              ))}
+            </ul>
+          </div>
+        </Reveal>
       )}
     </section>
   );

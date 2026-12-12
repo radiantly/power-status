@@ -29,6 +29,40 @@
   --color-minor-soft: oklch(0.955 0.045 68);
   --color-major-soft: oklch(0.95 0.04 26);
   --color-untracked-soft: oklch(0.95 0.004 250);
+
+  /*
+   * A critically damped spring -- the quickest settle with no overshoot,
+   * 1 - (1 + wt)e^(-wt) at w = 8 over the transition's length, within 0.3% of
+   * rest by its end -- sampled at even steps for linear(). Needs a longer
+   * duration than an ease, roughly half a second, to read as one.
+   */
+  --ease-spring: linear(
+    0,
+    0.045,
+    0.144,
+    0.264,
+    0.385,
+    0.496,
+    0.594,
+    0.677,
+    0.745,
+    0.801,
+    0.845,
+    0.881,
+    0.908,
+    0.93,
+    0.947,
+    0.96,
+    0.969,
+    0.977,
+    0.983,
+    0.987,
+    0.99,
+    0.993,
+    0.995,
+    0.996,
+    1
+  );
 }
 
 /*
@@ -84,6 +118,37 @@ body {
 
   @starting-style {
     opacity: 0;
+  }
+}
+
+/*
+ * Opens and closes its one child by its height, revealing and hiding it at the
+ * moving edge: a one-row grid whose row grows from nothing to the child's own
+ * height while it has `data-open`, and back. The child is clipped to the row,
+ * so what is outside it is cut off rather than spilling over what follows.
+ * Given `data-appear`, it also opens from nothing as it first appears; without,
+ * it appears as it is, which is what content already open as the page loads
+ * wants. It moves on a spring (`--ease-spring`), at the length one needs --
+ * unlike hover feedback, which stays short.
+ */
+@utility reveal {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 500ms var(--ease-spring);
+
+  & > * {
+    min-height: 0;
+    overflow: clip;
+  }
+
+  &:not([data-open]) {
+    grid-template-rows: 0fr;
+  }
+
+  &[data-appear] {
+    @starting-style {
+      grid-template-rows: 0fr;
+    }
   }
 }
 
