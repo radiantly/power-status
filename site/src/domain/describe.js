@@ -81,7 +81,12 @@ export const describeDayLabel = (cell) => {
  * Each comes in two lengths, `short` and `long`, for the caller to choose
  * between by the room it has: a date spells its weekday and month out where it
  * can ("Thursday, November 13") and abbreviates them where it cannot ("Thu,
- * Nov 13"). Words with nothing to abbreviate are the same at both.
+ * Nov 13"). Words with nothing to abbreviate are the same at both. A length
+ * can be null, where that form goes without: an older day's age is only a
+ * convenience, and gives up its room on a narrow screen.
+ *
+ * An older day's title is the date alone ("November 13"): past the week, its
+ * weekday tells the reader nothing they are looking for.
  */
 export function describeLogDay(day) {
   const same = (text) => ({ short: text, long: text });
@@ -95,7 +100,10 @@ export function describeLogDay(day) {
       subtitle: { short: formatMonthDay(day.date), long: formatLongMonthDay(day.date) },
     };
   }
-  return { title: date, subtitle: same(`${day.age} days ago`) };
+  return {
+    title: same(formatLongMonthDay(day.date)),
+    subtitle: { short: null, long: `${day.age} days ago` },
+  };
 }
 
 /** Within this, a weekday names one day unambiguously either side of another. */

@@ -34,7 +34,7 @@ function summaryText(summary) {
  * short one below `sm`, the long one from there up. Both are rendered and one
  * is hidden, since only the stylesheet knows the width; a hidden one is out of
  * the accessibility tree too, so a screen reader hears the day once. Where the
- * two are the same, it is written once.
+ * two are the same, it is written once; a null form shows nothing at its width.
  */
 function Lengths({ text }) {
   if (text.short === text.long) return text.short;
