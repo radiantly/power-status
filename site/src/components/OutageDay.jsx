@@ -3,11 +3,11 @@ import { FiChevronDown } from "react-icons/fi";
 
 import { describeLogDay } from "../domain/describe.js";
 import { formatDuration } from "../domain/format.js";
-import { OutageTone, outageTone, rowHighlight, toRows } from "../domain/status.js";
+import { rowHighlight, toRows } from "../domain/status.js";
 import { dayAnchor } from "./dayAnchor.js";
 import DayTimeline from "./DayTimeline.jsx";
 import OutageRow, { TRAILING_SLOT } from "./OutageRow.jsx";
-import { OUTAGE_LABEL, outagePaint } from "./outagePalette.js";
+import { outagePaint } from "./outagePalette.js";
 import Pill from "./Pill.jsx";
 
 /**
@@ -17,16 +17,12 @@ import Pill from "./Pill.jsx";
  *
  * An open outage says so before anything else, since it is the one thing on
  * the page still happening. A monitor with nothing but grey stretches that day
- * is named by the grey kind it had, since a bare duration there would read as
- * downtime.
+ * gets a bare duration too: the pill's grey already sets it apart from
+ * downtime, and the rows say which grey it was.
  */
 function summaryText(summary) {
   const duration = formatDuration(summary.seconds);
-  if (summary.ongoing) return `Ongoing · ${duration}`;
-  if (outageTone(summary.kind) === OutageTone.Untracked) {
-    return `${OUTAGE_LABEL[summary.kind]} · ${duration}`;
-  }
-  return duration;
+  return summary.ongoing ? `Ongoing · ${duration}` : duration;
 }
 
 /**
