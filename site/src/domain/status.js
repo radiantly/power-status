@@ -258,11 +258,20 @@ const worstKind = (entries) =>
   SEVERITY.find((kind) => entries.some((entry) => entry.kind === kind));
 
 /**
- * Whether an entry is an outage in the sense the log is kept for, rather than a
- * stretch nobody could see or one a human waved off. Read off the tone, which
+ * Whether an entry is an outage that counts, rather than a stretch nobody could
+ * see or one a human waved off. Read off the tone, which
  * is where "these kinds are all grey" is already stated.
  */
 const isOutage = (entry) => outageTone(entry.kind) !== OutageTone.Untracked;
+
+/**
+ * Whether an entry is part of the record, which is wider than being an outage.
+ * An excluded outage was seen and then judged by a person, and that judgement
+ * -- and the note that usually explains it -- is history worth keeping, as well
+ * as something that may need revisiting. Only a stretch the monitor never saw
+ * says nothing the uptime bar does not already show.
+ */
+const isRecorded = (entry) => entry.kind !== OutageKind.NoData;
 
 /**
  * The server writes a start of 0 for the stretch before a monitor was ever
@@ -402,9 +411,10 @@ function buildDaySummary(entries, logged) {
  * included. Each day's entries run oldest first, the direction its timeline is
  * read in.
  *
- * A day earns a place with a real outage. One holding only grey stretches is
- * left out: it reports nothing anyone could act on, and its bar above already
- * shows the gap.
+ * A day earns a place with anything recorded on it -- a real outage or an
+ * excluded one. See isRecorded. One holding only no-data stretches is left
+ * out: it reports nothing anyone could act on, and its bar above already shows
+ * the gap.
  *
  * `age` counts back from today, which is 0. It is what the day is called and
  * whether it starts open, and the grid already knows it, so it is stated here
@@ -422,7 +432,7 @@ function buildOutageDays(entries, days, now, logged) {
 
       return { ...day, age: days.length - 1 - index, elapsedEnd, entries: placed };
     })
-    .filter((day) => day.entries.some(isOutage))
+    .filter((day) => day.entries.some(isRecorded))
     .map((day) => ({
       ...day,
       summary: buildDaySummary(day.entries, logged),
